@@ -1,76 +1,76 @@
 "use client";
-import React, { useState, useEffect } from "react";
+
 import Image from "next/image";
-import { UGA_ARCHIVE_DATA, ArchiveItem } from "@/data";
+import { useEffect, useState } from "react";
+// 引入外部抽离好的包装工 100 故事数据
+import { PACKERS_DATA } from "@/data/packersData"; 
 
 export default function Home() {
-  const [currentIndex, setCurrentIndex] = useState<number>(0);
-  const [shuffledIndices, setShuffledIndices] = useState<number[]>([]);
+  const stadiumImages = [
+    "/lambeau-1.jpg",
+    "/lambeau-2.jpg",
+    "/lambeau-3.jpg",
+    "/lambeau-4.jpg",
+    "/lambeau-5.jpg",
+    "/lambeau-6.jpg",
+  ];
 
-  // 初始化：随机打乱内容索引池（洗牌算法）
+  // 确保初始渲染时不会因为数据未加载报错
+  const [selectedArchive, setSelectedArchive] = useState(PACKERS_DATA[0]);
+  const [currentBg, setCurrentBg] = useState(stadiumImages[0]);
+  const [shareButtonText, setShareButtonText] = useState("SHARE WITH PACKERS FANS");
+
   useEffect(() => {
-    const indices = Array.from({ length: UGA_ARCHIVE_DATA.length }, (_, i) => i);
-    for (let i = indices.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [indices[i], indices[j]] = [indices[j], indices[i]];
-    }
-    setShuffledIndices(indices);
+    // 初始加载时随机抽取一篇
+    const randomStoryIndex = Math.floor(Math.random() * PACKERS_DATA.length);
+    setSelectedArchive(PACKERS_DATA[randomStoryIndex]);
+
+    const randomBgIndex = Math.floor(Math.random() * stadiumImages.length);
+    setCurrentBg(stadiumImages[randomBgIndex]);
   }, []);
 
-  // 随机赛场图背景
-  const stadiumImages = [
-    "/stadium-1.jpg", "/stadium-2.jpg", "/stadium-3.jpg",
-    "/stadium-4.jpg", "/stadium-5.jpg", "/stadium-6.jpg",
-  ];
-  const randomBg = stadiumImages[Math.floor(Math.random() * stadiumImages.length)];
+  // 随机切页逻辑（保留熊队 UI 的交互方式）
+  const handleRandomShuffle = () => {
+    const randomStoryIndex = Math.floor(Math.random() * PACKERS_DATA.length);
+    setSelectedArchive(PACKERS_DATA[randomStoryIndex]);
 
-  if (shuffledIndices.length === 0) return null;
-
-  // 获取当前的档案项
-  const currentActualIndex = shuffledIndices[currentIndex];
-  const currentItem: ArchiveItem = UGA_ARCHIVE_DATA[currentActualIndex];
-
-  // 智能提取当前事件的 4 位年份
-  const yearMatch = currentItem.dateTag.match(/\b(18\d{2}|19\d{2}|20\d{2})\b/) || currentItem.title.match(/\b(18\d{2}|19\d{2}|20\d{2})\b/);
-  const displayYear = yearMatch ? yearMatch[0] : "1892";
-
-  // 点击下一篇：在洗牌池中前进；全部播完后自动重新洗牌
-  const handleNext = () => {
-    if (currentIndex < shuffledIndices.length - 1) {
-      setCurrentIndex(currentIndex + 1);
-    } else {
-      const indices = Array.from({ length: UGA_ARCHIVE_DATA.length }, (_, i) => i);
-      for (let i = indices.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [indices[i], indices[j]] = [indices[j], indices[i]];
-      }
-      setShuffledIndices(indices);
-      setCurrentIndex(0);
-    }
+    const availableImages = stadiumImages.filter((img) => img !== currentBg);
+    const newBg = availableImages[Math.floor(Math.random() * availableImages.length)];
+    setCurrentBg(newBg);
   };
 
-  // 真实的网页分享功能（支持手机原生分享 / 复制链接）
   const handleShare = async () => {
     const shareData = {
-      title: currentItem.espnTitle,
-      text: currentItem.narrative,
+      title: `Green Bay Packers Archive Story: ${selectedArchive.headline}`,
+      text: selectedArchive.story,
       url: window.location.href,
     };
+
     if (navigator.share) {
       try {
         await navigator.share(shareData);
+        return;
       } catch (err) {
-        console.log("Share canceled", err);
+        // Fallback
       }
-    } else {
-      navigator.clipboard.writeText(window.location.href);
-      alert("Archive link copied to clipboard!");
+    }
+
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setShareButtonText("LINK COPIED! SHARE WITH FRIENDS");
+      setTimeout(() => {
+        setShareButtonText("SHARE WITH PACKERS FANS");
+      }, 2500);
+    } catch (err) {
+      alert("Share failed, please copy link manually.");
     }
   };
 
+  if (!selectedArchive) return null;
+
   return (
-    <main className="min-h-screen bg-[#ba0c2f] text-white flex flex-col justify-between selection:bg-white selection:text-[#ba0c2f]">
-      {/* 挂载自定义复古字体 AlfaSlabOne */}
+    /* 主背景改为包装工深墨绿 #203731，选中高亮改为奶酪金 #FFB612 */
+    <main className="min-h-screen bg-[#203731] text-white flex flex-col justify-between selection:bg-[#FFB612] selection:text-[#203731]">
       <style dangerouslySetInnerHTML={{ __html: `
         @font-face {
           font-family: 'AlfaSlabOne';
@@ -79,119 +79,146 @@ export default function Home() {
           font-style: normal;
           font-display: swap;
         }
-        .vintage-number {
-          font-family: 'AlfaSlabOne', Impact, sans-serif;
+        /* 熊队的复古报纸纹理与阴影，边框改为包装工金 */
+        .vintage-newspaper {
+          background-color: #f7f3e9;
+          background-image: radial-gradient(#d6c7b2 0.75px, transparent 0.75px);
+          background-size: 15px 15px;
+          box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4), inset 0 0 25px rgba(180, 160, 130, 0.25);
+          border: 4px double #1c1917;
+          border-top: 8px solid #FFB612; 
+        }
+        .newspaper-headline {
+          font-family: Georgia, serif;
+          letter-spacing: -0.02em;
         }
       `}} />
 
-      {/* 顶部：品牌与档案声明区块 */}
+      {/* 顶部报头栏：深墨绿、奶酪金与白色装饰线 */}
       <header className="w-full pt-4 pb-2 px-4 text-center">
-        <div className="max-w-md mx-auto space-y-0.5">
-          <p className="tracking-[0.3em] uppercase text-[10px] text-white/70 font-light">
-            EST. 1892 • ARCHIVE DATABASE V1.0
+        <div className="max-w-md mx-auto space-y-1.5">
+          <p className="tracking-[0.3em] uppercase text-[10px] text-[#FFB612] font-bold">
+            THE DAILY CHRONICLE • TITLETOWN EDITION
           </p>
-          <p className="tracking-[0.25em] uppercase text-xs text-white/90 font-medium">
+          <p className="tracking-[0.25em] uppercase text-xs text-white/95 font-medium">
             NOTUSUAL CREATIVE STUDIO
           </p>
-          <p className="tracking-[0.2em] uppercase text-xs text-white/70 font-sans font-light">
-            UGA BULLDOGS FOOTBALL STORY
+          <p className="tracking-[0.2em] uppercase text-xs text-[#FFB612] font-sans font-bold">
+            GREEN BAY PACKERS CENTENNIAL CHRONICLES
           </p>
+          <div className="flex justify-center items-center space-x-1 pt-1 pb-1">
+            <div className="w-8 h-1 bg-[#203731]"></div>
+            <div className="w-8 h-1 bg-white"></div>
+            <div className="w-8 h-1 bg-[#FFB612]"></div>
+          </div>
         </div>
       </header>
 
-      {/* 中间核心信息区域：沉浸式卡片翻页模式 */}
-      <div className="max-w-md sm:max-w-lg mx-auto px-4 pt-2 pb-4 w-full relative my-auto">
-        
-        {/* 背景堆叠层 2（底层卡片阴影位） */}
-        <div className="absolute inset-x-4 top-4 bottom-2 bg-stone-300 border-2 border-stone-900 translate-y-3 translate-x-2 pointer-events-none"></div>
-        {/* 背景堆叠层 1（中间层卡片） */}
-        <div className="absolute inset-x-4 top-2 bottom-1 bg-stone-100 border-2 border-stone-900 translate-y-1.5 translate-x-1 pointer-events-none"></div>
+      {/* 报纸风格核心容器（保留熊队的错位边框设计） */}
+      <div className="max-w-md sm:max-w-lg mx-auto px-4 pt-2 pb-6 w-full relative my-auto">
+        <div className="absolute inset-x-4 top-6 bottom-2 bg-stone-300 border-2 border-stone-900 translate-y-3 translate-x-2 pointer-events-none"></div>
+        <div className="absolute inset-x-4 top-4 bottom-1 bg-stone-100 border-2 border-stone-900 translate-y-1.5 translate-x-1 pointer-events-none"></div>
 
-        {/* 主卡片（最顶层） */}
-        <div className="relative bg-white text-stone-950 overflow-hidden border-2 border-stone-900 rounded-none">
+        {/* 核心报纸卡片 */}
+        <div className="relative vintage-newspaper text-stone-950 overflow-hidden rounded-none p-2 sm:p-4">
           
-          {/* 卡片上半部分：黑白图片背景 + 叠印层 */}
-          <div className="relative w-full h-[220px] sm:h-[250px] flex flex-col items-center justify-center overflow-hidden border-b-2 border-stone-900">
-            {/* 纯黑白图片背景 */}
+          {/* 报纸副标与双线分隔符 */}
+          <div className="border-b-2 border-stone-900 pb-2 mb-3 text-center">
+            <div className="flex justify-between items-center text-[9px] font-mono tracking-widest text-[#203731] uppercase border-b border-stone-900 pb-1 mb-1 font-bold">
+              <span>SPECIAL ARCHIVE EDITION</span>
+              <span>VOL. {selectedArchive.id} • NO. 1919</span>
+            </div>
+            <p className="text-[10px] tracking-[0.25em] uppercase font-bold text-stone-900">
+              {selectedArchive.era}
+            </p>
+          </div>
+
+          {/* 图片展示区（黑白遮罩 + 倾斜大号年份） */}
+          <div className="relative w-full h-[260px] flex flex-col items-center justify-center overflow-hidden border-2 border-stone-900 mb-4 px-4 bg-black">
             <div className="absolute inset-0 z-0 grayscale contrast-150 brightness-90">
               <Image
-                src={randomBg}
-                alt="UGA Football Stadium Archive"
+                src={currentBg}
+                alt="Green Bay Packers Archive Background"
                 fill
                 className="object-cover object-center"
                 priority
               />
             </div>
             
-            {/* 压暗遮罩确保文字清晰 */}
-            <div className="absolute inset-0 z-1 bg-black/15"></div>
+            <div className="absolute inset-0 z-1 bg-black/25"></div>
 
-            {/* 内容区：时间线标签与动态年份 */}
-            <div className="relative z-10 flex flex-col items-center text-center px-4 space-y-1">
-              <p className="tracking-[0.15em] uppercase text-[10px] sm:text-xs font-bold text-stone-900 bg-white/85 px-2 py-0.5 border border-stone-900">
-                {currentItem.dateTag}
-              </p>
-              <div className="transform -rotate-1 mt-1">
-                <span className="block tracking-tight text-[60px] sm:text-[85px] leading-none text-[#ba0c2f] vintage-number drop-shadow-[0_2px_4px_rgba(255,255,255,0.9)]">
-                  {displayYear}
+            <div className="relative z-10 flex flex-col items-center text-center space-y-1 w-full">
+              <div className="transform -rotate-1 w-full px-2">
+                <span className="block tracking-tight text-[45px] sm:text-[55px] leading-none text-white vintage-number drop-shadow-[0_4px_6px_rgba(0,0,0,0.9)] font-bold">
+                  {selectedArchive.year}
                 </span>
               </div>
             </div>
           </div>
 
-          {/* 卡片下半部分：标题、完整正文与操作按钮 */}
-          <div className="p-6 sm:p-7 bg-white text-center">
-            <h3 className="text-xl sm:text-2xl font-serif font-extrabold mb-3 leading-snug text-stone-950 tracking-tight">
-              &ldquo;{currentItem.espnTitle}&rdquo;
+          {/* 报纸头条与正文区 */}
+          <div className="text-center px-2 pb-2">
+            <h3 className="text-xl sm:text-2xl newspaper-headline font-black mb-3 leading-tight text-stone-950">
+              &ldquo;{selectedArchive.headline}&rdquo;
             </h3>
 
-            <p className="text-stone-800 text-xs sm:text-sm leading-relaxed font-serif mb-6 font-medium tracking-wide">
-              &ldquo;{currentItem.narrative}&rdquo;
+            {/* 报纸式双线装饰 */}
+            <div className="w-16 h-0.5 bg-stone-900 mx-auto mb-3"></div>
+
+            <p className="text-stone-900 text-xs sm:text-sm leading-relaxed font-serif mb-4 text-justify tracking-wide px-1">
+              &ldquo;{selectedArchive.story}&rdquo;
             </p>
 
-            {/* 操作按钮区 */}
-            <div className="space-y-3">
+            {/* 醒目的 Legacy 金句展示框 */}
+            <p className="text-stone-950 text-xs sm:text-sm leading-relaxed font-serif font-bold italic mb-6 border-t border-b border-stone-900 py-2.5 bg-stone-200/50">
+              &ldquo;{selectedArchive.legacy || selectedArchive.headline}&rdquo;
+            </p>
+
+            {/* 按钮区域：主按钮使用奶酪金底色搭配深色文字 */}
+            <div className="flex flex-col space-y-2.5 items-center">
               <button
-                onClick={handleNext}
-                className="w-full bg-[#ba0c2f] hover:bg-[#960925] text-white font-serif font-bold tracking-widest text-xs uppercase py-3.5 transition-all duration-300 text-center rounded-none border border-black shadow-sm cursor-pointer"
+                onClick={handleRandomShuffle}
+                className="w-full bg-[#FFB612] hover:bg-[#e0a00f] active:scale-95 transition-transform duration-150 text-[#203731] font-serif font-bold tracking-widest text-xs uppercase py-3.5 text-center rounded-none border border-stone-900 shadow-sm cursor-pointer"
               >
-                NEXT CHAPTER IN UGA
+                READ NEXT HEADLINE CHAPTER
               </button>
 
               <button
                 onClick={handleShare}
-                className="w-full bg-white hover:bg-stone-100 text-stone-950 font-serif font-bold tracking-widest text-xs uppercase py-3.5 transition-all duration-300 text-center block rounded-none border border-black shadow-sm cursor-pointer"
+                className="w-full bg-stone-300 hover:bg-stone-400 active:scale-95 transition-transform duration-150 text-stone-900 font-serif font-bold tracking-widest text-xs uppercase py-3 text-center rounded-none border border-stone-900 shadow-sm cursor-pointer"
               >
-                SHARE WITH THE UGA FAITHFUL
+                {shareButtonText}
               </button>
             </div>
           </div>
-
         </div>
       </div>
 
-      {/* 底部：无缝衔接 */}
-      <footer className="w-full bg-[#ba0c2f] pt-4 pb-6 px-4 text-center">
-        <div className="max-w-md mx-auto space-y-1">
-          <p className="font-serif italic text-[10px] tracking-widest text-white/80 uppercase font-bold">
-            NOTUSUAL EDITION • UGA
+      {/* 底部版权栏 */}
+      <footer className="w-full bg-[#203731] pt-4 pb-8 px-4 text-center">
+        <div className="max-w-md mx-auto space-y-1.5">
+          <p className="font-serif italic text-[10px] tracking-widest text-[#FFB612] uppercase font-bold">
+            NOTUSUAL EDITION • GREEN BAY PACKERS CHRONICLES
           </p>
-          <p className="font-serif italic text-xs text-white/90 leading-relaxed font-medium">
-            Love the vintage Georgia look? Grab our prints & goods.
+          <p className="font-serif italic text-xs text-white/95 leading-relaxed font-medium">
+            Love the vintage Wisconsin football look? Grab our prints & goods.
           </p>
           <div>
             <a
               href="https://www.etsy.com/shop/notusualcreative"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-block text-white font-serif tracking-widest text-xs uppercase underline underline-offset-4 hover:text-white/70 transition-colors font-bold"
+              className="inline-block text-white font-serif tracking-widest text-xs uppercase underline underline-offset-4 hover:text-[#FFB612] transition-colors font-bold"
             >
               VISIT OUR ETSY SHOP
             </a>
           </div>
-          <div className="pt-2 border-t border-white/10">
-            <p className="text-[9px] tracking-widest uppercase text-white/50 font-semibold">
-              © UGA ARCHIVE DATABASE • NOTUSUAL CREATIVE
+          <div className="pt-2 border-t border-white/15 space-y-1">
+            <p className="text-[9px] tracking-widest uppercase text-white/60 font-semibold">
+              © NOTUSUAL CREATIVE STUDIO
+            </p>
+            <p className="text-[8px] tracking-wider uppercase text-white/50 font-light">
+              Independent archival art studio.
             </p>
           </div>
         </div>
