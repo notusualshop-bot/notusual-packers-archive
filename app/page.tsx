@@ -6,14 +6,14 @@ import { useEffect, useState } from "react";
 import { PACKERS_DATA } from "@/data/packersData"; 
 
 export default function Home() {
-  const stadiumImages = [
-    "/lambeau-1.jpg",
-    "/lambeau-2.jpg",
-    "/lambeau-3.jpg",
-    "/lambeau-4.jpg",
-    "/lambeau-5.jpg",
-    "/lambeau-6.jpg",
-  ];
+const stadiumImages = [
+    "/stadium-1.jpg",
+    "/stadium-2.jpg",
+    "/stadium-3.jpg",
+    "/stadium-4.jpg",
+    "/stadium-5.jpg",
+    "/stadium-6.jpg",
+  ];];
 
   // 确保初始渲染时不会因为数据未加载报错
   const [selectedArchive, setSelectedArchive] = useState(PACKERS_DATA[0]);
