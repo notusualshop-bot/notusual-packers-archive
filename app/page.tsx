@@ -13,8 +13,7 @@ const stadiumImages = [
     "/stadium-4.jpg",
     "/stadium-5.jpg",
     "/stadium-6.jpg",
-  ];];
-
+  ];
   // 确保初始渲染时不会因为数据未加载报错
   const [selectedArchive, setSelectedArchive] = useState(PACKERS_DATA[0]);
   const [currentBg, setCurrentBg] = useState(stadiumImages[0]);
